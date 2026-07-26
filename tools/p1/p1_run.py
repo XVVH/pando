@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from analysis import classify, dedup, report          # noqa: E402
 from analysis.surface import features                 # noqa: E402
-from parsers import discord, imessage, mbox_email, twitter  # noqa: E402
+from parsers import discord, discord_dce, imessage, mbox_email, twitter  # noqa: E402
 
 LOCAL_DIR = "p1_local"
 
@@ -96,6 +96,13 @@ def parse_all(cfg: dict):
         recs, meta = discord.parse(sources["discord"]["path"])
         all_records += recs
         metas.append(meta)
+    if "discord_chat_exporter" in sources:
+        recs, meta = discord_dce.parse(
+            sources["discord_chat_exporter"]["path"],
+            cfg.get("owner", {}).get("discord_user_id"),
+        )
+        all_records += recs
+        metas.append(meta)
     if "imessage" in sources:
         recs, meta = imessage.parse(sources["imessage"]["path"])
         all_records += recs
@@ -111,7 +118,23 @@ def parse_all(cfg: dict):
         )
         all_records += recs
         metas.append(meta)
-    return all_records, metas
+
+    # The same Discord channel may be captured by both the official package
+    # and a DCE export; native message IDs make the overlap removable.
+    seen_native: set[tuple[str, str]] = set()
+    deduped, dropped = [], 0
+    for rec in all_records:
+        nid = rec.get("native_id")
+        if rec["source"] == "discord" and nid:
+            key = (rec["channel_key"], nid)
+            if key in seen_native:
+                dropped += 1
+                continue
+            seen_native.add(key)
+        deduped.append(rec)
+    if dropped:
+        print(f"  cross-source dedup: dropped {dropped} duplicate discord messages")
+    return deduped, metas
 
 
 def analyze(records: list[dict], cfg: dict):
@@ -215,6 +238,29 @@ def _fixture_dir() -> str:
     conn.commit()
     conn.close()
 
+    # DiscordChatExporter export (overlaps message ID 2 with the package)
+    dce = os.path.join(root, "dce")
+    os.makedirs(dce)
+    with open(os.path.join(dce, "general.json"), "w") as f:
+        json.dump({
+            "guild": {"id": "g1", "name": "x"},
+            "channel": {"id": "111", "type": "GuildTextChat", "name": "general"},
+            "messages": [
+                {"id": "2", "type": "Default",
+                 "timestamp": "2025-05-01T12:05:00.000+00:00",
+                 "content": "ok actual question tho, who broke ci",
+                 "author": {"id": "7", "name": "owner", "isBot": False}},
+                {"id": "3", "type": "Default",
+                 "timestamp": "2025-05-01T12:06:00.000+00:00",
+                 "content": "not me, check the pinned runbook",
+                 "author": {"id": "8", "name": "friend", "isBot": False}},
+                {"id": "4", "type": "Reply",
+                 "timestamp": "2025-05-01T12:07:00.000+00:00",
+                 "content": "lmao ok fair, reverting now",
+                 "author": {"id": "7", "name": "owner", "isBot": False}},
+            ],
+        }, f)
+
     # Twitter archive
     tw = os.path.join(root, "twitter", "data")
     os.makedirs(tw)
@@ -256,9 +302,11 @@ On Wed, someone wrote:
 def selftest() -> int:
     root = _fixture_dir()
     cfg = {
-        "owner": {"email_addresses": ["owner@example.com"]},
+        "owner": {"email_addresses": ["owner@example.com"],
+                  "discord_user_id": "7"},
         "sources": {
             "discord": {"path": os.path.join(root, "discord")},
+            "discord_chat_exporter": {"path": os.path.join(root, "dce")},
             "imessage": {"path": os.path.join(root, "chat.db")},
             "twitter": {"path": os.path.join(root, "twitter")},
             "email_mbox": {"path": os.path.join(root, "sent.mbox")},
@@ -270,12 +318,19 @@ def selftest() -> int:
     failures = []
 
     kept = {m["source"]: m["owner_kept"] for m in metas}
-    for src, expect in [("discord", 2), ("imessage", 1), ("twitter", 2), ("email", 1)]:
+    for src, expect in [("discord", 2), ("discord_dce", 2), ("imessage", 1),
+                        ("twitter", 2), ("email", 1)]:
         if kept.get(src) != expect:
             failures.append(f"{src}: expected {expect} owner messages, got {kept.get(src)}")
     two_sided = {m["source"]: m["other_side_seen"] for m in metas}
-    if two_sided.get("imessage") != 1 or two_sided.get("twitter") != 1:
+    if two_sided.get("imessage") != 1 or two_sided.get("twitter") != 1 \
+            or two_sided.get("discord_dce") != 1:
         failures.append(f"two-sided counts wrong: {two_sided}")
+    n_discord = sum(1 for r in records if r["source"] == "discord")
+    if n_discord != 3:  # pkg 1,2 + dce 2,4 → unique 1,2,4
+        failures.append(f"cross-source dedup wrong: {n_discord} discord records, expected 3")
+    if any("pinned runbook" in r["text"] for r in records):
+        failures.append("DCE third-party text retained")
     if any(assign_register(r, cfg) == "discord_private" for r in records):
         failures.append("guild g1 should map to discord_public")
     if any("retweets are not my voice" in r["text"] for r in records):
@@ -285,7 +340,7 @@ def selftest() -> int:
 
     regs, dstats, pairs, thresholds, tlines, by_reg = analyze(records, cfg)
     md = report.render(metas, regs, dstats, pairs, thresholds, tlines, "selftest run")
-    for banned in ("cursed", "coffee", "aspen", "Thursday works"):
+    for banned in ("cursed", "coffee", "aspen", "Thursday works", "runbook", "reverting"):
         if banned in md:
             failures.append(f"report leaked content: {banned!r}")
 

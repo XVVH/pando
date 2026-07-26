@@ -106,7 +106,7 @@ def parse(package_path: str):
         channel_key = "discord:" + (str(chan_meta.get("id")) or entry)
 
         seen_any = False
-        for _mid, raw_ts, text in _iter_channel_messages(folder, meta):
+        for mid, raw_ts, text in _iter_channel_messages(folder, meta):
             seen_any = True
             meta["total_seen"] += 1
             text = (text or "").strip()
@@ -119,6 +119,7 @@ def parse(package_path: str):
             records.append({
                 "source": "discord", "kind": kind, "channel_key": channel_key,
                 "guild_id": guild_id, "is_owner": True, "ts": ts, "text": text,
+                "native_id": str(mid) if mid else None,
             })
         if seen_any:
             meta["channels"] += 1

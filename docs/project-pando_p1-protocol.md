@@ -65,11 +65,31 @@ explaining what was learned — in the spirit of spec D14, without the ceremony.
   Phase 1 machinery and P1 must not grow it.
 - No third-party text retained: parsers drop non-owner message content at
   parse time; only counts survive.
-- No DiscordChatExporter or other token-based full-channel capture in P1. It
-  would fix the two-sided gap but operates against Discord ToS via the user
-  token; if ever considered, that is a separate dated owner decision, not a
-  default.
+- No user-token Discord capture without a dated owner decision (see amendment
+  2026-07-26 below).
 - No Webex, per above.
+
+## Amendment 2026-07-26 — scoped Discord ingest, token routes distinguished
+
+The original non-goal ("no DiscordChatExporter or token-based capture")
+conflated two routes with different standings. Refined before any capture ran:
+
+- **Bot-token ingest is acceptable and in scope.** A bot added to a server
+  (requires Manage Server there) reads channel history through the sanctioned
+  API. This is ToS-clean, covers the owner's private servers, and — unlike the
+  official package — captures both sides. Owner messages from it may feed P1;
+  third-party text is dropped at parse time as with every source.
+- **User-token ingest remains a dated owner decision, not a default.**
+  Automating a user account is self-botting under Discord ToS (account-risk).
+  It is the only route to two-sided DM history and to servers where no bot can
+  be added. P1 does not need it: P1's measurements use owner messages only,
+  and two-sided coverage comes from iMessage and Twitter DMs. If later phases
+  justify it, the decision is recorded here with a date before capture.
+- OAuth2 bearer tokens are a dead end for history reads (no applicable scope)
+  and are not a route.
+- The toolkit's `discord_chat_exporter` source parses DCE JSON regardless of
+  which token produced it; capture-method choice stays with the owner.
+  Overlap with the official package is removed by native message ID.
 
 ## Outputs
 

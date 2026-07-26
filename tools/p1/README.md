@@ -39,9 +39,13 @@ python3 tools/p1/p1_run.py --config p1_config.json --sample 100
 | Source | How | Latency | Notes |
 |---|---|---|---|
 | Discord | User Settings → Data & Privacy → Request all of my data | days (sometimes weeks) — **request first** | Package contains only YOUR messages |
+| Discord (DCE) | [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) → JSON, one file per channel | minutes per channel | Both sides included. Bot token = ToS-clean for servers where you can add a bot; user token = self-botting, a dated owner decision per the P1 protocol. Set `owner.discord_user_id` in config. |
 | iMessage | `cp ~/Library/Messages/chat.db ~/pando-exports/imessage/` | instant | Grant terminal Full Disk Access first; copy, don't read live |
 | Twitter/X | Settings → Your account → Download an archive | ~24h | Includes DMs, both sides |
 | Gmail | takeout.google.com → Mail → Sent | hours–1 day | Point config at the Sent mbox |
+
+Configuring both Discord sources is safe: overlapping channels are deduplicated
+by native message ID before analysis.
 
 ## What it measures
 

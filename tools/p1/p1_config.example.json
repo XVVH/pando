@@ -2,11 +2,13 @@
   "_comment": "Copy to p1_config.json (gitignored) and fill in. Paths are local to YOUR machine; nothing is uploaded anywhere.",
 
   "owner": {
-    "email_addresses": ["you@example.com", "old-address@example.com"]
+    "email_addresses": ["you@example.com", "old-address@example.com"],
+    "discord_user_id": "your numeric Discord user ID (required for discord_chat_exporter)"
   },
 
   "sources": {
     "discord":    { "path": "~/pando-exports/discord/package" },
+    "discord_chat_exporter": { "path": "~/pando-exports/discord-dce" },
     "imessage":   { "path": "~/pando-exports/imessage/chat.db" },
     "twitter":    { "path": "~/pando-exports/twitter" },
     "email_mbox": { "path": "~/pando-exports/takeout/Sent.mbox" }
