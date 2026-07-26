@@ -1,2 +1,19 @@
 /docs/planning_archives
 .DS_Store
+
+# --- Pando data boundary -----------------------------------------------------
+# Raw exports, normalized data, and anything content-rich stays local.
+# Only owner-reviewed, aggregates-only reports are committed, deliberately.
+p1_local/
+exports/
+data/
+*.mbox
+*.db
+*.db-wal
+*.db-shm
+p1_config.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/

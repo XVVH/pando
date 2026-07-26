@@ -1,0 +1,37 @@
+{
+  "_comment": "Copy to p1_config.json (gitignored) and fill in. Paths are local to YOUR machine; nothing is uploaded anywhere.",
+
+  "owner": {
+    "email_addresses": ["you@example.com", "old-address@example.com"]
+  },
+
+  "sources": {
+    "discord":    { "path": "~/pando-exports/discord/package" },
+    "imessage":   { "path": "~/pando-exports/imessage/chat.db" },
+    "twitter":    { "path": "~/pando-exports/twitter" },
+    "email_mbox": { "path": "~/pando-exports/takeout/Sent.mbox" }
+  },
+
+  "registers": {
+    "_comment": "Guild IDs you consider PUBLIC servers; everything else is discord_private. Find IDs in each channel folder's channel.json (guild.id).",
+    "discord_public_guild_ids": [],
+    "channel_overrides": {
+      "_comment": "Optional: 'discord:<id>' -> register label, or null to exclude a conversation entirely (owner exclusion)."
+    }
+  },
+
+  "thresholds": {
+    "_comment": "Predeclared P1 thresholds. Edit BEFORE running on real data; the protocol doc is the dated record.",
+    "viability_min_messages_per_register": 500,
+    "retrieval_high_rate": 0.25,
+    "retrieval_low_rate": 0.10,
+    "shallow_separation_accuracy": 0.85,
+    "short_message_median_words": 12
+  },
+
+  "analysis": {
+    "per_register_cap": 1200,
+    "pair_min_messages": 100,
+    "near_dup_jaccard": 0.6
+  }
+}
